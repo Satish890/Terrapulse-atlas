@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read: if owns(userId);
+      allow create: if owns(userId)
+        && request.resource.data.keys().hasOnly(['createdAt', 'schemaVersion'])
+        && request.resource.data.schemaVersion == 1;
+      allow update: if owns(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt']);
+      allow delete: if owns(userId);
+
+      match /adventures/{adventureId} {
+        allow read, delete: if owns(userId);
+        allow create, update: if owns(userId)
+          && request.resource.data.keys().hasOnly([
+            'id', 'title', 'country', 'countryCode', 'region', 'continent',
+            'coordinates', 'date', 'status', 'category', 'image', 'note', 'cost'
+          ])
+          && request.resource.data.id == adventureId
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 160
+          && request.resource.data.country is string
+          && request.resource.data.country.size() <= 100
+          && request.resource.data.coordinates is list
+          && request.resource.data.coordinates.size() == 2
+          && request.resource.data.coordinates[0] is number
+          && request.resource.data.coordinates[0] >= -90
+          && request.resource.data.coordinates[0] <= 90
+          && request.resource.data.coordinates[1] is number
+          && request.resource.data.coordinates[1] >= -180
+          && request.resource.data.coordinates[1] <= 180
+          && request.resource.data.date is string
+          && request.resource.data.date.size() == 10
+          && request.resource.data.category is string
+          && request.resource.data.category.size() <= 80
+          && request.resource.data.status in ['visited', 'planned']
+          && request.resource.data.cost is number
+          && request.resource.data.cost >= 0
+          && request.resource.data.note is string
+          && request.resource.data.note.size() <= 4000
+          && request.resource.data.image is string
+          && request.resource.data.image.size() <= 200000;
+
+        match /media/{mediaId} {
+          allow read, delete: if owns(userId);
+          allow create, update: if owns(userId)
+            && request.resource.data.keys().hasOnly(['id', 'kind', 'url', 'caption', 'createdAt', 'chunkIndex', 'data'])
+            && request.resource.data.id == mediaId
+            && request.resource.data.data is string
+            && request.resource.data.data.size() <= 900000;
+        }
+        match /stays/{stayId} {
+          allow read, delete: if owns(userId);
+          allow create, update: if owns(userId)
+            && request.resource.data.keys().hasOnly(['name', 'nights', 'checkIn', 'cost', 'notes'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() <= 160
+            && request.resource.data.nights is int
+            && request.resource.data.nights >= 1
+            && request.resource.data.nights <= 365
+            && request.resource.data.cost is number
+            && request.resource.data.cost >= 0;
+        }
+        match /meals/{mealId} {
+          allow read, delete: if owns(userId);
+          allow create, update: if owns(userId)
+            && request.resource.data.keys().hasOnly(['day', 'meal', 'place', 'items', 'cost'])
+            && request.resource.data.day is int
+            && request.resource.data.day >= 1
+            && request.resource.data.meal in ['breakfast', 'lunch', 'dinner']
+            && request.resource.data.place is string
+            && request.resource.data.place.size() <= 160
+            && request.resource.data.cost is number
+            && request.resource.data.cost >= 0;
+        }
+      }
+
+      match /preferences/{preferenceId} {
+        allow read, delete: if owns(userId);
+        allow create, update: if owns(userId)
+          && preferenceId == 'atlas'
+          && request.resource.data.keys().hasOnly([
+            'countryOverrides', 'customCategories', 'categoryAssignments',
+            'samplesSeeded', 'updatedAt'
+          ])
+          && request.resource.data.countryOverrides is map
+          && request.resource.data.customCategories is list
+          && request.resource.data.customCategories.size() <= 100
+          && request.resource.data.samplesSeeded is bool;
+      }
+    }
+  }
+}
