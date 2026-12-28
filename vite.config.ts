@@ -18,8 +18,8 @@ export default defineConfig({
         theme_color: "#faf5ec",
         background_color: "#faf5ec",
         display: "standalone",
-        start_url: "/",
-        icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }],
+        start_url: "./",
+        icons: [{ src: "./icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }],
       },
       workbox: {
         cleanupOutdatedCaches: true,
